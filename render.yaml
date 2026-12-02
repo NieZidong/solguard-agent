@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: solguard-ai-agent
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node dist/server.js
+    envVars:
+      - key: SOLANA_NETWORK
+        value: mainnet-beta
+      - key: SOLANA_RPC_URL
+        value: https://api.mainnet-beta.solana.com
+      - key: COINGECKO_API_TIER
+        value: demo
+      - key: LLM_PROVIDER
+        value: none
