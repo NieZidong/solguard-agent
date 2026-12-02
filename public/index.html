@@ -411,6 +411,66 @@
       runAnalyze();
     }
 
+    function addDiscussion(out, mint, symbol) {
+      const card = document.createElement('section');
+      card.className = 'card';
+      const title = document.createElement('h3');
+      title.textContent = 'Recent discussion on X';
+      const button = document.createElement('button');
+      button.className = 'secondary';
+      button.textContent = 'Load recent posts';
+      const ticker = /^[a-z0-9]{2,12}$/i.test(symbol) ? symbol.toUpperCase() : '';
+      const query = ticker ? `("${mint}" OR ($${ticker} Solana))` : `"${mint}"`;
+      const search = document.createElement('a');
+      search.className = 'cite-pill';
+      search.href = 'https://x.com/search?' + new URLSearchParams({ q: query, f: 'live' });
+      search.textContent = 'Search on X';
+      search.target = '_blank';
+      search.rel = 'noreferrer';
+      const results = document.createElement('div');
+      results.setAttribute('aria-live', 'polite');
+      card.append(title, button, ' ', search, results);
+      out.append(card);
+
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        results.textContent = 'Searching public posts from the past 7 days?';
+        try {
+          const response = await fetch('/api/discussion?' + new URLSearchParams({ mint, symbol: ticker }));
+          if (!response.ok) throw new Error('Discussion unavailable.');
+          const data = await response.json();
+          if (data.status !== 'ok') {
+            results.textContent = data.status === 'not_configured'
+              ? 'Use Search on X to see the latest posts. In-app search requires an X API connection.'
+              : 'X results are temporarily unavailable. Use Search on X.';
+            return;
+          }
+          results.textContent = data.posts.length
+            ? 'Public posts from the past 7 days, newest first. Loaded ' + new Date(data.fetchedAt).toLocaleString() + '.'
+            : 'No matching public posts found in the past 7 days.';
+          for (const post of data.posts) {
+            const id = post.url.match(/^https:\/\/x\.com\/i\/web\/status\/(\d+)$/)?.[1];
+            if (!id) continue;
+            const article = document.createElement('article');
+            article.className = 'finding';
+            const link = document.createElement('a');
+            link.href = 'https://x.com/i/web/status/' + id;
+            link.target = '_blank';
+            link.rel = 'noreferrer';
+            link.textContent = (post.username ? '@' + post.username : 'X post') + ' ? ' + new Date(post.createdAt).toLocaleString();
+            const body = document.createElement('p');
+            body.textContent = post.text;
+            article.append(link, body);
+            results.append(article);
+          }
+        } catch {
+          results.textContent = 'X results are temporarily unavailable. Use Search on X.';
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+
     async function runAnalyze() {
       const token = document.getElementById('analyze-input').value.trim();
       const out = document.getElementById('analyze-result');
@@ -445,6 +505,7 @@
                 ${f.sourceUrl ? `<a class="cite-pill" href="${sourceUrl(f.sourceUrl)}" target="_blank" rel="noreferrer">Verify ↗</a>` : ''}
               </div>`).join('')}
           </div>`;
+        addDiscussion(out, d.mint, d.market?.symbol || '');
       } catch (e) {
         out.innerHTML = `<div class="card" style="color:var(--danger)">Error: ${esc(e.message)}</div>`;
       }
