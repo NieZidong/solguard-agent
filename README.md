@@ -8,7 +8,7 @@ Built for the **Long Tail: AI Agents with CoinGecko Data** track (CoinGecko API 
 
 ## Demo
 
-[Watch the browser recording (MP4)](demo/solguard-demo.mp4). Follow JUP due diligence, BONK price movement, a USDC swap-intent check and a Watchdog scan. Data was fetched from the APIs during recording.
+[Watch the browser recording (MP4)](demo/solguard-demo.mp4). Follow JUP due diligence, the X discussion panel, BONK price movement, a USDC swap-intent check, a Watchdog scan, and Solana trending pools. The recording replays verified API responses. The X panel demonstrates the search link without an API key.
 
 ![Jupiter token due diligence](demo/due-diligence.png)
 ![BONK price movement and hourly candles](demo/price-move.png)
@@ -34,6 +34,10 @@ Token-market and Solana pool endpoints supply USD prices, pool reserves and DEX 
 ## How Solana is used
 
 The agent checks parsed SPL mint accounts, token authorities and decimals over JSON-RPC. Unknown authorities block intent signing. Watchdog saves its watchlist, alerts and two successful observations per mint in `.data/watchdog.json`. Set `WATCHDOG_STATE_PATH` to a persistent volume on hosted deployments.
+
+## Recent discussion on X
+
+Token reports link to the latest X search for the token. Set `X_BEARER_TOKEN` in the server's `.env` to load public posts from the last seven days on demand. The server caches repeated searches for five minutes. X API reads may incur charges. Posts are shown with links to X and are independent of the token risk score.
 
 ## Features & Surfaces
 
