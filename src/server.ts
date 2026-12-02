@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SolGuardAgent } from './agent.js';
+import { searchRecentPosts } from './clients/x.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, '..', 'public');
@@ -58,6 +59,17 @@ const server = http.createServer(async (req, res) => {
       if (!token) return sendJson(res, 400, { error: 'Missing ?token= parameter' });
       const report = await agent.analyzeToken(token);
       return sendJson(res, 200, report);
+    }
+
+    if (url.pathname === '/api/discussion' && req.method === 'GET') {
+      const mint = url.searchParams.get('mint') || '';
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) {
+        return sendJson(res, 400, { error: 'A Solana mint address is required.' });
+      }
+      const symbol = url.searchParams.get('symbol') || '';
+      const ticker = /^[a-z0-9]{2,12}$/i.test(symbol) ? symbol.toUpperCase() : '';
+      const discussion = await searchRecentPosts(mint, ticker, process.env.X_BEARER_TOKEN);
+      return sendJson(res, 200, discussion);
     }
 
     if (url.pathname === '/api/explain' && req.method === 'GET') {
