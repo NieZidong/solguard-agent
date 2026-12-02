@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolGuard AI Agent — Grounded Solana + CoinGecko Intelligence</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card-2: #0d1320;
+      --border: #232f46;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #14f195;
+      --accent2: #9945ff;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(90deg, rgba(153,69,255,0.14), rgba(20,241,149,0.08));
+    }
+    .brand { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      background: rgba(20,241,149,0.08);
+    }
+    .wallet-btn {
+      background: linear-gradient(135deg, #14f195, #0ea5e9);
+      color: #07111a;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px 48px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .tab-btn.active { color: #081018; background: var(--accent); border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      min-width: 190px;
+      flex: 1;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent2), #6d28d9);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #1a2335;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      background: #1a2335;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .chip:hover { color: var(--text); }
+    .provenance-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cite-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #162033;
+      border: 1px solid var(--border);
+      color: #7dd3fc;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .cite-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .score-num { font-size: 38px; font-weight: 800; min-width: 115px; }
+    .tier-LOW { color: var(--accent); }
+    .tier-MODERATE { color: var(--warn); }
+    .tier-HIGH, .tier-CRITICAL { color: var(--danger); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .metric { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .metric .label { font-size: 12px; color: var(--muted); }
+    .metric .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .finding {
+      padding: 10px 14px;
+      border-left: 4px solid var(--accent);
+      background: var(--card-2);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .finding.medium, .finding.warning { border-left-color: var(--warn); }
+    .finding.high, .finding.critical { border-left-color: var(--danger); }
+    .orderflow-bar {
+      height: 12px;
+      width: 100%;
+      background: var(--danger);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .orderflow-buy { height: 100%; background: var(--accent); }
+    .chart-wrap {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 14px 0;
+    }
+    .guard-banner {
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .guard-ALLOW { background: rgba(20,241,149,0.08); border-color: var(--accent); }
+    .guard-WARN { background: rgba(245,158,11,0.09); border-color: var(--warn); }
+    .guard-BLOCK { background: rgba(239,68,68,0.1); border-color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+    .wallet-bar {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(20,241,149,0.06);
+      border: 1px solid rgba(20,241,149,0.3);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">SolGuard AI Agent <a class="badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a></div>
+    <div class="header-right">
+      <div id="status-badge" class="badge">Connecting...</div>
+      <button id="wallet-btn" class="wallet-btn" onclick="connectWallet()">Connect Solana Wallet</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="wallet-bar" class="wallet-bar"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('analyze')">1. Token Due Diligence</button>
+      <button class="tab-btn" onclick="switchTab('explain')">2. Price-Move &amp; Chart</button>
+      <button class="tab-btn" onclick="switchTab('guard')">3. Pre-Swap Safety Guard</button>
+      <button class="tab-btn" onclick="switchTab('watchdog')">4. Autonomous Watchdog</button>
+      <button class="tab-btn" onclick="switchTab('trending')">5. Trending Pools</button>
+    </div>
+
+    <section id="tab-analyze" class="panel active">
+      <div class="card">
+        <div class="row">
+          <input id="analyze-input" placeholder="Enter Solana symbol (JUP, BONK, SOL) or mint address..." value="JUP" />
+          <button class="primary" onclick="runAnalyze()">Analyze Token</button>
+        </div>
+        <div class="chips">
+          <span class="chip" onclick="quickAnalyze('JUP')">JUP</span>
+          <span class="chip" onclick="quickAnalyze('BONK')">BONK</span>
+          <span class="chip" onclick="quickAnalyze('RAY')">RAY</span>
+          <span class="chip" onclick="quickAnalyze('PYTH')">PYTH</span>
+          <span class="chip" onclick="quickAnalyze('SOL')">SOL</span>
+        </div>
+      </div>
+      <div id="analyze-result"></div>
+    </section>
+
+    <section id="tab-explain" class="panel">
+      <div class="card">
+        <div class="row">
+          <input id="explain-input" placeholder="Enter Solana symbol or mint address..." value="BONK" />
+          <button class="primary" onclick="runExplain()">Explain Price Move</button>
+        </div>
+      </div>
+      <div id="explain-result"></div>
+    </section>
+
+    <section id="tab-guard" class="panel">
+      <div class="card">
+        <div class="row">
+          <input id="guard-in" placeholder="Input token (e.g. SOL)" value="SOL" />
+          <input id="guard-out" placeholder="Output token (e.g. JUP)" value="JUP" />
+          <input id="guard-amt" type="number" placeholder="Trade USD" value="5000" />
+          <input id="guard-slip" type="number" placeholder="Max Slippage bps" value="100" />
+          <button class="primary" onclick="runGuard()">Evaluate &amp; Quote Swap</button>
+        </div>
+      </div>
+      <div id="guard-result"></div>
+    </section>
+
+    <section id="tab-watchdog" class="panel">
+      <div class="card">
+        <div class="row">
+          <input id="watch-input" placeholder="Add symbol or mint to autonomous watchlist (e.g. RAY)..." />
+          <button class="secondary" onclick="addWatchToken()">+ Add to Watchlist</button>
+          <button class="primary" onclick="triggerWatchdogScan()">Run Autonomous Scan Now</button>
+        </div>
+      </div>
+      <div id="watchdog-result"></div>
+    </section>
+
+    <section id="tab-trending" class="panel">
+      <div class="card">
+        <button class="primary" onclick="loadTrending()">Refresh Trending Solana Pools</button>
+      </div>
+      <div id="trending-result"></div>
+    </section>
+  </main>
+
+  <script>
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[ch]);
+    }
+    function sourceUrl(value) {
+      try {
+        const url = new URL(value);
+        if (url.protocol === 'https:' && ['solscan.io','www.coingecko.com','www.geckoterminal.com','jup.ag'].includes(url.hostname)) return esc(url.href);
+      } catch {}
+      return '#';
+    }
+    let connectedWallet = null;
+    let lastGuardVerdict = null;
+
+    function switchTab(name) {
+      const keys = ['analyze', 'explain', 'guard', 'watchdog', 'trending'];
+      document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', keys[i] === name));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'trending') loadTrending();
+      if (name === 'watchdog') loadWatchdogStatus();
+    }
+
+    function fmtUsd(v) {
+      if (v == null || Number.isNaN(v)) return 'N/A';
+      if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+      if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return '$' + (v / 1e3).toFixed(2) + 'K';
+      if (v >= 1) return '$' + Number(v).toFixed(2);
+      return '$' + Number(v).toPrecision(4);
+    }
+
+    function renderProvenance(p) {
+      if (!p) return '';
+      return `
+        <div class="provenance-bar">
+          <span>Verified Sources:</span>
+          <a class="cite-pill" href="${sourceUrl(p.solscanMintUrl)}" target="_blank" rel="noreferrer">Solscan Mint ↗</a>
+          ${p.coingeckoUrl ? `<a class="cite-pill" href="${sourceUrl(p.coingeckoUrl)}" target="_blank" rel="noreferrer">CoinGecko ↗</a>` : ''}
+          ${p.geckoTerminalPoolUrl ? `<a class="cite-pill" href="${sourceUrl(p.geckoTerminalPoolUrl)}" target="_blank" rel="noreferrer">GeckoTerminal Pool ↗</a>` : ''}
+          <span>• ${esc(p.solanaNetwork)} • ${new Date(p.fetchedAt).toLocaleTimeString()}</span>
+        </div>`;
+    }
+
+    async function connectWallet() {
+      const provider = window.solana || window.solflare;
+      if (!provider) {
+        alert('No Solana wallet extension (Phantom / Solflare) detected. You can still inspect any wallet via CLI or API!');
+        return;
+      }
+      try {
+        const resp = await provider.connect();
+        connectedWallet = resp.publicKey.toString();
+        document.getElementById('wallet-btn').textContent = connectedWallet.slice(0, 4) + '...' + connectedWallet.slice(-4);
+        const wRes = await fetch('/api/wallet?address=' + encodeURIComponent(connectedWallet));
+        const w = await wRes.json();
+        const bar = document.getElementById('wallet-bar');
+        bar.style.display = 'block';
+        bar.innerHTML = `<strong>Connected Wallet:</strong> ${esc(connectedWallet)} &nbsp;|&nbsp; <strong>SOL Balance:</strong> ${w.solBalance ?? 'N/A'} SOL &nbsp;|&nbsp; <strong>SPL Tokens:</strong> ${w.tokenCount ?? 0} &nbsp;<a class="cite-pill" href="https://solscan.io/account/${esc(connectedWallet)}" target="_blank">Solscan ↗</a>`;
+      } catch (e) {
+        alert('Wallet connection cancelled: ' + (e.message || e));
+      }
+    }
+
+    async function signGuardedIntent() {
+      if (!lastGuardVerdict || lastGuardVerdict.executionBlocked) return;
+      const provider = window.solana || window.solflare;
+      if (!provider || !connectedWallet) {
+        await connectWallet();
+        if (!connectedWallet) return;
+      }
+      try {
+        const msg = `SolGuard Approved Swap Intent\nInput: ${lastGuardVerdict.inputMint}\nOutput: ${lastGuardVerdict.outputMint}\nAmountUSD: $${lastGuardVerdict.amountUsd}\nSafetyScore: ${lastGuardVerdict.safetyScore}/100\nTimestamp: ${lastGuardVerdict.timestamp}`;
+        const encoded = new TextEncoder().encode(msg);
+        const signed = await (window.solana || window.solflare).signMessage(encoded, 'utf8');
+        document.getElementById('sign-status').innerHTML = `<span style="color:var(--accent)">Signed guarded swap intent on Solana wallet! No transaction submitted.</span>`;
+      } catch (e) {
+        document.getElementById('sign-status').innerHTML = `<span style="color:var(--warn)">Signature declined: ${esc(e.message || e)}</span>`;
+      }
+    }
+
+    function renderOhlcvSvg(candles) {
+      if (!candles || candles.length < 2) {
+        return '<div class="chart-wrap" style="color:var(--muted)">No 24h OHLCV candles available for this pool.</div>';
+      }
+      const ordered = [...candles].sort((a, b) => a.timestamp - b.timestamp);
+      const w = 760, h = 190, pad = 24;
+      const highs = ordered.map(c => c.high);
+      const lows = ordered.map(c => c.low);
+      const maxP = Math.max(...highs), minP = Math.min(...lows);
+      const span = maxP - minP || 1;
+      const xAt = i => pad + (i / (ordered.length - 1)) * (w - pad * 2);
+      const yAt = p => h - pad - ((p - minP) / span) * (h - pad * 2);
+      const pts = ordered.map((c, i) => `${xAt(i).toFixed(1)},${yAt(c.close).toFixed(1)}`).join(' ');
+      const area = `${pad},${h - pad} ${pts} ${w - pad},${h - pad}`;
+      const isUp = ordered[ordered.length - 1].close >= ordered[0].open;
+      const stroke = isUp ? '#14f195' : '#ef4444';
+
+      return `
+        <div class="chart-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+            <span>24h Hourly Price Action (CoinGecko / GeckoTerminal OHLCV)</span>
+            <span>High: ${fmtUsd(maxP)} | Low: ${fmtUsd(minP)}</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">
+            <defs>
+              <linearGradient id="cgGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${stroke}" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="${stroke}" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <polygon points="${area}" fill="url(#cgGrad)" />
+            <polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="2.4" />
+          </svg>
+        </div>`;
+    }
+
+    function quickAnalyze(sym) {
+      document.getElementById('analyze-input').value = sym;
+      runAnalyze();
+    }
+
+    async function runAnalyze() {
+      const token = document.getElementById('analyze-input').value.trim();
+      const out = document.getElementById('analyze-result');
+      out.innerHTML = '<div class="card">Running CoinGecko + Solana RPC verification...</div>';
+      try {
+        const res = await fetch('/api/analyze?token=' + encodeURIComponent(token));
+        const d = await res.json();
+        if (d.error) throw new Error(d.error);
+        out.innerHTML = `
+          <div class="card">
+            <div class="score-box">
+              <div class="score-num tier-${d.riskTier}">${d.safetyScore}/100</div>
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:18px">${esc(d.market?.name || d.mint)} (${esc(d.market?.symbol || '')}) — <span class="tier-${d.riskTier}">${d.riskTier} RISK</span></div>
+                <div style="color:var(--muted);font-size:13px;margin-top:4px">${esc(d.executiveMemo)}</div>
+                ${renderProvenance(d.provenance)}
+              </div>
+            </div>
+            <div class="grid">
+              <div class="metric"><div class="label">Price (USD)</div><div class="val">${fmtUsd(d.market?.priceUsd)}</div></div>
+              <div class="metric"><div class="label">24h Volume</div><div class="val">${fmtUsd(d.market?.volume24hUsd)}</div></div>
+              <div class="metric"><div class="label">Tracked Liquidity</div><div class="val">${fmtUsd(d.totalLiquidityUsd)}</div></div>
+              <div class="metric"><div class="label">On-Chain Authorities</div><div class="val">${!d.onchain.rpcVerified ? 'Unknown' : d.onchain.mintAuthority || d.onchain.freezeAuthority ? 'ACTIVE' : 'Renounced'}</div></div>
+            </div>
+            <h3>Grounded Risk Findings</h3>
+            ${d.findings.map(f => `
+              <div class="finding ${f.severity}">
+                <div>
+                  <strong>${esc(f.title)}</strong>
+                  <div style="font-size:13px;color:var(--muted)">${esc(f.evidence)}</div>
+                </div>
+                ${f.sourceUrl ? `<a class="cite-pill" href="${sourceUrl(f.sourceUrl)}" target="_blank" rel="noreferrer">Verify ↗</a>` : ''}
+              </div>`).join('')}
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="card" style="color:var(--danger)">Error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    async function runExplain() {
+      const token = document.getElementById('explain-input').value.trim();
+      const out = document.getElementById('explain-result');
+      out.innerHTML = '<div class="card">Analyzing OHLCV candles &amp; DEX orderflow...</div>';
+      try {
+        const res = await fetch('/api/explain?token=' + encodeURIComponent(token));
+        const d = await res.json();
+        if (d.error) throw new Error(d.error);
+        const totalTx = (d.txns24hBuys || 0) + (d.txns24hSells || 0);
+        const buyPct = totalTx > 0 ? ((d.txns24hBuys / totalTx) * 100).toFixed(1) : 50;
+        out.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">${esc(d.symbol)} Grounded Price-Move Attribution</h3>
+            <p>${esc(d.summary)}</p>
+            ${renderProvenance(d.provenance)}
+            ${renderOhlcvSvg(d.candles)}
+            <div class="grid">
+              <div class="metric"><div class="label">24h Change</div><div class="val">${d.priceChange24hPct != null ? d.priceChange24hPct.toFixed(2) + '%' : 'N/A'}</div></div>
+              <div class="metric"><div class="label">Buy/Sell Ratio</div><div class="val">${d.buySellRatio24h ?? 'N/A'}x</div></div>
+              <div class="metric"><div class="label">24h Range Volatility</div><div class="val">${d.volatilityPct24h != null ? d.volatilityPct24h + '%' : 'N/A'}</div></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted)">24h DEX Orderflow: ${d.txns24hBuys} Buys (${buyPct}%) vs ${d.txns24hSells} Sells</div>
+            <div class="orderflow-bar"><div class="orderflow-buy" style="width:${buyPct}%"></div></div>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="card" style="color:var(--danger)">Error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    async function runGuard() {
+      const out = document.getElementById('guard-result');
+      out.innerHTML = '<div class="card">Evaluating pre-swap safety guardrails &amp; Jupiter route...</div>';
+      try {
+        const res = await fetch('/api/guard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            inputToken: document.getElementById('guard-in').value.trim(),
+            outputToken: document.getElementById('guard-out').value.trim(),
+            amountUsd: Number(document.getElementById('guard-amt').value),
+            maxSlippageBps: Number(document.getElementById('guard-slip').value),
+          }),
+        });
+        const d = await res.json();
+        if (d.error) throw new Error(d.error);
+        lastGuardVerdict = d;
+        const color = d.decision === 'ALLOW' ? 'var(--accent)' : d.decision === 'WARN' ? 'var(--warn)' : 'var(--danger)';
+        out.innerHTML = `
+          <div class="card">
+            <div class="guard-banner guard-${d.decision}">
+              <h2 style="color:${color};margin:0 0 6px">Guard Decision: ${d.decision}</h2>
+              <div>Safety Score: <strong>${d.safetyScore}/100</strong> | Est. Price Impact: <strong>${d.estimatedPriceImpactBps ?? 'N/A'} bps</strong> (Max: ${d.maxSlippageBps} bps)</div>
+              ${renderProvenance(d.provenance)}
+            </div>
+            ${d.quote ? `
+              <div class="grid">
+                <div class="metric"><div class="label">Route Source</div><div class="val">${d.quote.source}</div></div>
+                <div class="metric"><div class="label">DEX Route</div><div class="val">${esc(d.quote.routeLabels.join(' → '))}</div></div>
+                <div class="metric"><div class="label">Quote Impact</div><div class="val">${d.quote.priceImpactPct.toFixed(3)}%</div></div>
+              </div>` : ''}
+            <h4>Reasons</h4>
+            <ul>${d.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+            <h4>Recommendations</h4>
+            <ul>${d.recommendations.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+            <div class="row" style="margin-top:14px">
+              <button class="primary" ${d.executionBlocked ? 'disabled' : ''} onclick="signGuardedIntent()">
+                ${d.executionBlocked ? 'Intent signing blocked' : 'Sign Guarded Swap Intent (Wallet)'}
+              </button>
+              ${d.quote && !d.executionBlocked ? `<a class="cite-pill" style="padding:9px 14px" href="${sourceUrl(d.quote.jupiterSwapUrl)}" target="_blank" rel="noreferrer">Open Route in Jupiter ↗</a>` : ''}
+            </div>
+            <div id="sign-status" style="margin-top:10px;font-size:13px"></div>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="card" style="color:var(--danger)">Error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    async function loadWatchdogStatus() {
+      const out = document.getElementById('watchdog-result');
+      try {
+        const res = await fetch('/api/watchdog/status');
+        renderWatchdog(await res.json());
+      } catch (e) {
+        out.innerHTML = `<div class="card" style="color:var(--danger)">Error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    async function addWatchToken() {
+      const token = document.getElementById('watch-input').value.trim();
+      if (!token) return;
+      await fetch('/api/watchdog/watch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      document.getElementById('watch-input').value = '';
+      loadWatchdogStatus();
+    }
+
+    async function removeWatchToken(token) {
+      await fetch('/api/watchdog/unwatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      loadWatchdogStatus();
+    }
+
+    async function triggerWatchdogScan() {
+      const out = document.getElementById('watchdog-result');
+      out.innerHTML = '<div class="card">Autonomous Watchdog scanning watchlist via CoinGecko + Solana RPC...</div>';
+      const res = await fetch('/api/watchdog/scan', { method: 'POST' });
+      const d = await res.json();
+      renderWatchdog(d.status);
+    }
+
+    function renderWatchdog(s) {
+      const out = document.getElementById('watchdog-result');
+      out.innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+            <div><strong>Autonomous Loop:</strong> ${s.running ? '<span style="color:var(--accent)">ACTIVE</span>' : 'STOPPED'} (every ${Math.round(s.intervalMs / 1000)}s)</div>
+            <div style="color:var(--muted);font-size:13px">Last Scan: ${s.lastScanAt ? new Date(s.lastScanAt).toLocaleTimeString() : 'Not scanned yet'}</div>
+          </div>
+          <div class="chips" style="margin-bottom:16px">
+            ${(s.watchlist || []).map(t => `<span class="chip">${esc(t)} <a href="#" style="color:var(--danger);text-decoration:none;margin-left:4px" data-token="${esc(t)}" onclick="removeWatchToken(this.dataset.token);return false;">×</a></span>`).join('')}
+          </div>
+          <h4>Latest Snapshots</h4>
+          ${s.snapshots && s.snapshots.length ? `
+            <table>
+              <thead><tr><th>Token</th><th>Score</th><th>Price</th><th>Liquidity (previous / latest)</th><th>Authorities</th></tr></thead>
+              <tbody>
+                ${s.snapshots.map(x => `
+                  <tr>
+                    <td><strong>${esc(x.symbol)}</strong></td>
+                    <td class="tier-${x.riskTier}">${x.safetyScore}/100 (${x.riskTier})</td>
+                    <td>${fmtUsd(x.priceUsd)}<br><small>${new Date(x.timestamp).toLocaleTimeString()}</small></td>
+                    <td>${fmtUsd(s.previousSnapshots?.find(prev => prev.mint === x.mint)?.totalLiquidityUsd)} / ${fmtUsd(x.totalLiquidityUsd)}</td>
+                    <td>${x.mintAuthority || x.freezeAuthority ? 'ACTIVE' : 'Renounced'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>` : '<div style="color:var(--muted);font-size:13px">Click "Run Autonomous Scan Now" to capture baseline snapshots.</div>'}
+          <h4 style="margin-top:18px">Autonomous Alerts (${(s.alerts || []).length})</h4>
+          ${(s.alerts || []).length ? s.alerts.map(a => `
+            <div class="finding ${a.severity}">
+              <div>
+                <strong>[${esc(a.token)}] ${esc(a.title)}</strong>
+                <div style="font-size:13px;color:var(--muted)">${esc(a.detail)} • ${new Date(a.timestamp).toLocaleTimeString()}</div>
+              </div>
+              <a class="cite-pill" href="${sourceUrl(a.sourceUrl)}" target="_blank" rel="noreferrer">Verify ↗</a>
+            </div>`).join('') : '<div style="color:var(--muted);font-size:13px">No anomalies detected.</div>'}
+        </div>`;
+    }
+
+    async function loadTrending() {
+      const out = document.getElementById('trending-result');
+      out.innerHTML = '<div class="card">Loading trending Solana pools...</div>';
+      try {
+        const res = await fetch('/api/trending');
+        const d = await res.json();
+        out.innerHTML = `
+          <div class="card">
+            <table>
+              <thead><tr><th>Pool</th><th>DEX</th><th>Price</th><th>Liquidity</th><th>24h Vol</th><th>24h %</th><th>Source</th></tr></thead>
+              <tbody>
+                ${(d.pools || []).map(p => `
+                  <tr>
+                    <td><a href="#" style="color:var(--accent)" data-mint="${esc(p.mint)}" onclick="switchTab('analyze');quickAnalyze(this.dataset.mint);return false;">${esc(p.poolName)}</a></td>
+                    <td>${esc(p.dex)}</td>
+                    <td>${fmtUsd(p.priceUsd)}</td>
+                    <td>${fmtUsd(p.liquidityUsd)}</td>
+                    <td>${fmtUsd(p.volume24hUsd)}</td>
+                    <td>${p.priceChange24hPct != null ? p.priceChange24hPct.toFixed(2) + '%' : 'N/A'}</td>
+                    <td><a class="cite-pill" href="${sourceUrl(p.geckoTerminalUrl)}" target="_blank" rel="noreferrer">Pool ↗</a></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="card" style="color:var(--danger)">Error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    fetch('/api/health').then(r => r.json()).then(h => {
+      document.getElementById('status-badge').textContent = `${h.network} | CG: ${h.coingeckoTier} | Watchdog: ${h.watchdogRunning ? 'ON' : 'OFF'}`;
+    }).catch(() => {});
+  </script>
+</body>
+</html>
